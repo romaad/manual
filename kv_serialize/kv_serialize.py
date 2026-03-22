@@ -62,7 +62,7 @@ def read_str(data: str, i: int) -> tuple[str, int]:
             break
         if c == ESCAPE_CHAR:
             assert i < len(data) - 1, "invalid escape seq"
-            assert data[i + 1] in special_chars, f"invalid escape sequnce {data[i:2]}"
+            assert data[i + 1] in special_chars, f"invalid escape sequnce {data[i:i+2]}"
             c = data[i + 1]
             i += 1
         res += c
@@ -72,6 +72,10 @@ def read_str(data: str, i: int) -> tuple[str, int]:
 
 def read_int(data: str, i: int) -> tuple[int, int]:
     val = 0
+    sign = 1
+    if data[i] == "-":
+        sign = -1
+        i += 1
     while i < len(data) - 1 and data[i].isdigit():
         val *= 10
         val += int(data[i])
@@ -80,6 +84,7 @@ def read_int(data: str, i: int) -> tuple[int, int]:
         SEP,
         RIGHT_B,
     }, f"invalid char {data[i]} @ {i}"  # technically we don't need the right b
+    val *= sign
     return val, i
 
 
@@ -164,10 +169,10 @@ def deserialize_chunked(base_path: str):
     with open(f"{base_path}_metadata.json", "r") as f:
         metadata = json.load(f)
 
-    data_bytes = b""
+    data_bytes = bytearray()
     for i in range(metadata["total_chunks"]):
         with open(f"{base_path}_chunk_{i}", "rb") as f:
-            data_bytes += f.read()
+            data_bytes.extend(f.read())
 
     # return json.loads(data_bytes.decode("utf-8"))
     return manual_deserialize(data_bytes)
